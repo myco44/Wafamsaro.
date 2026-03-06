@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🏛️ Wafamsaro Helper Pro</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); color: #333; min-height: 100vh; }
+    .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
+    h1 { color: #ffd700; text-align: center; margin-bottom: 10px; font-size: 2.5em; }
+    h2, h3 { color: white; margin-bottom: 15px; }
+    .form-group { margin-bottom: 15px; }
+    label { display: block; color: white; font-weight: bold; margin-bottom: 5px; }
+    input { width: 100%; padding: 12px; border: 2px solid #fff; border-radius: 8px; background: rgba(255,255,255,0.9); font-size: 16px; }
+    .btn { background: linear-gradient(45deg, #ffd700, #ffed4e); color: #1e3c72; border: none; padding: 12px 24px; border-radius: 25px; font-weight: bold; cursor: pointer; transition: all 0.3s; margin: 5px; }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(255,215,0,0.4); }
+    .btn-danger { background: linear-gradient(45deg, #ff4757, #ff6b7a); color: white; }
+    .btn-admin { background: linear-gradient(45deg, #ff6b9d, #c44569); color: white; }
+    .hidden { display: none; }
+    .section { background: rgba(255,255,255,0.1); padding: 20px; border-radius: 12px; margin-bottom: 20px; }
+    #chat-messages { height: 300px; overflow-y: auto; background: white; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
+    #chat-messages div { margin-bottom: 10px; padding: 8px; background: #f0f0f0; border-radius: 5px; }
+    .member-card { background: white; padding: 15px; margin: 10px 0; border-radius: 8px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 20px; }
+    .stat-card { background: white; padding: 20px; border-radius: 12px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🏛️ Wafamsaro Helper Pro</h1>
+
+    <!-- USER LOGIN/REGISTER -->
+    <div id="user-auth" class="section">
+      <h2>👤 Mwanachama</h2>
+      <div class="form-group"><label>Namba Simu:</label><input id="phone" type="tel" placeholder="0712345678"></div>
+      <div class="form-group"><label>Jina:</label><input id="name" type="text"></div>
+      <div class="form-group"><label>Cheo:</label><input id="title" type="text" placeholder="Mwanachama/Waziri"></div>
+      <div class="form-group"><label>PIN (4-6 namba):</label><input id="user-pin" type="password" maxlength="6"></div>
+      <div class="form-group"><label>Mchango (TZS):</label><input id="contrib" type="number" value="0"></div>
+      <button class="btn" onclick="registerUser()">Sajili/Ingia</button>
+      <button class="btn btn-admin" onclick="showAdminLogin()" style="margin-top: 10px;">👑 Admin Login</button>
+    </div>
+
+    <!-- ADMIN LOGIN -->
+    <div id="admin-auth" class="section hidden">
+      <h2>🔐 Admin Panel</h2>
+      <div class="form-group"><label>PIN Admin:</label><input id="admin-pin" type="password" maxlength="4" placeholder="0000"></div>
+      <button class="btn btn-admin" onclick="adminLogin()">Ingia</button>
+      <button class="btn" onclick="showUserLogin()">← Mwanachama</button>
+    </div>
+
+    <!-- USER DASHBOARD -->
+    <div id="user-dash" class="hidden">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h2 id="user-info"></h2>
+        <button class="btn btn-danger" onclick="userLogout()">Ondoka</button>
+      </div>
+      <div class="stats">
+        <div class="stat-card"><div id="user-total-members">0</div>Wanachama</div>
+        <div class="stat-card"><div id="user-total-tzs">0</div>Total TZS</div>
+      </div>
+      <div class="section">
+        <h3>💬 Chat Group</h3>
+        <div id="chat-messages"></div>
+        <div style="display: flex; gap: 10px;">
+          <input id="chat-input" placeholder="Andika ujumbe..." style="flex: 1;">
+          <button class="btn" onclick="sendChat()">Tuma</button>
+        </div>
+      </div>
+      <div class="section">
+        <h3>👥 Wanachama</h3>
+        <input id="user-search" placeholder="Tafuta..." oninput="loadUserMembers()" style="width: 100%; padding: 10px; margin-bottom: 15px;">
+        <div id="user-members"></div>
+      </div>
+    </div>
+
+    <!-- ADMIN DASHBOARD -->
+    <div id="admin-dash" class="hidden">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h2>🔧 Admin Control Panel</h2>
+        <button class="btn btn-danger" onclick="adminLogout()">Ondoka</button>
+      </div>
+      <div class="stats">
+        <div class="stat-card"><div id="admin-total-members">0</div>Wanachama</div>
+        <div class="stat-card"><div id="admin-total-tzs">0</div>Total TZS</div>
+        <div class="stat-card"><div id="admin-total-chat">0</div>Ujumbe</div>
+      </div>
+      <div class="section">
+        <h3>🔐 Badilisha PIN</h3>
+        <input id="new-admin-pin" type="password" maxlength="4" placeholder="PIN mpya (4 namba)">
+        <button class="btn btn-admin" onclick="changeAdminPin()">Badilisha</button>
+      </div>
+      <div class="section">
+        <h3>👥 Simamia Wanachama</h3>
+        <input id="admin-search" placeholder="Tafuta..." oninput="loadAdminMembers()" style="width: 100%; padding: 10px; margin-bottom: 15px;">
+        <div id="admin-members"></div>
+      </div>
+      <div class="section">
+        <button class="btn btn-danger" onclick="clearAllChat()">🗑️ Futa Chat Zote</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIREBASE CDN -->
+  <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-database-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAbfqdDq5JKUkuSCfFek64Fo9Q_hm2I1RU",
+      authDomain: "wafamsaro-helper.firebaseapp.com",
+      databaseURL: "https://wafamsaro-helper-default-rtdb.firebaseio.com/",
+      projectId: "wafamsaro-helper",
+      storageBucket: "wafamsaro-helper.firebasestorage.app",
+      messagingSenderId: "391889990192",
+      appId: "1:391889990192:web:12e4b8fa204f876ca573f5"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let currentUser = null;
+    let isAdmin = false;
+
+    // USER REGISTER/LOGIN
+    function registerUser() {
+      const phone = document.getElementById('phone').value.replace(/D/g,'');
+      const name = document.getElementById('name').value;
+      const title = document.getElementById('title').value;
+      const pin = document.getElementById('user-pin').value;
+      const contrib = parseFloat(document.getElementById('contrib').value) || 0;
+
+      if(phone.length < 9 || !name || pin.length < 4) {
+        alert('Jaza taarifa sahihi!');
+        return;
+      }
+
+      db.ref('members/'+phone).once('value').then(snap => {
+        if(!snap.exists()) {
+          db.ref('members/'+phone).set({
+            phone, name, title, pin, contrib, totalContrib: contrib, joined: Date.now()
+          }).then(() => {
+            currentUser = {phone, name, title, contrib, totalContrib: contrib};
+            showUserDash();
+            alert('Umeshajisajili!');
+          });
+        } else {
+          const data = snap.val();
+          if(data.pin === pin) {
+            currentUser = data;
+            showUserDash();
+          } else {
+            alert('PIN sio sahihi!');
+          }
+        }
+      });
+    }
+
+    // ADMIN LOGIN
+    function adminLogin() {
+      const pin = document.getElementById('admin-pin').value;
+      db.ref('config/adminPin').once('value').then(snap => {
+        if(pin === (snap.val() || '0000')) {
+          isAdmin = true;
+          document.getElementById('admin-auth').classList.add('hidden');
+          document.getElementById('admin-dash').classList.remove('hidden');
+          loadAdminStats();
+          loadAdminMembers();
+        } else {
+          alert('PIN ya admin sio sahihi! Default: 0000');
+        }
+      });
+    }
+
+    // SHOW USER DASHBOARD
+    function showUserDash() {
+      document.getElementById('user-auth').classList.add('hidden');
+      document.getElementById('user-dash').classList.remove('hidden');
+      document.getElementById('user-info').innerHTML = 
+        `${currentUser.name} (${currentUser.title}) | ${currentUser.phone} | ${currentUser.totalContrib} TZS`;
+      loadUserStats();
+      loadChat();
+      loadUserMembers();
+    }
+
+    // STATS
+    function loadUserStats() {
+      db.ref('members').once('value').then(snap => {
+        const members = snap.val() ? Object.values(snap.val()) : [];
+        const total = members.reduce((sum,m) => sum + (m.totalContrib||0), 0);
+        document.getElementById('user-total-members').textContent = members.length;
+        document.getElementById('user-total-tzs').textContent = total.toLocaleString();
+      });
+    }
+
+    function loadAdminStats() {
+      db.ref('members').once('value').then(snap => {
+        const members = snap.val() ? Object.values(snap.val()) : [];
+        const total = members.reduce((sum,m) => sum + (m.totalContrib||0), 0);
+        document.getElementById('admin-total-members').textContent = members.length;
+        document.getElementById('admin-total-tzs').textContent = total.toLocaleString();
+      });
+      db.ref('chat').once('value').then(snap => {
+        document.getElementById('admin-total-chat').textContent = Object.keys(snap.val()||{}).length;
+      });
+    }
+
+    // CHAT
+    function loadChat() {
+      db.ref('chat').on('value', snap => {
+        let html = '';
+        const msgs = snap.val() ? Object.values(snap.val()) : [];
+        msgs.sort((a,b)=>a.time-b.time).forEach(m => {
+          html += `<div><strong>${m.user}</strong> (${m.phone}): ${m.message}<br><small>${new Date(m.time).toLocaleString()}</small></div>`;
+        });
+        document.getElementById('chat-messages').innerHTML = html;
+      });
+    }
+
+    function sendChat() {
+      const msg = document.getElementById('chat-input').value.trim();
+      if(msg && currentUser) {
+        db.ref('chat').push({
+          user: currentUser.name, phone: currentUser.phone,
+          message: msg, time: Date.now()
+        });
+        document.getElementById('chat-input').value = '';
+      }
+    }
+
+    // MEMBERS LISTS
+    function loadUserMembers() {
+      const search = document.getElementById('user-search').value.toLowerCase();
+      db.ref('members').once('value').then(snap => {
+        let html = '';
+        const members = snap.val() ? Object.values(snap.val()) : [];
+        members.filter(m => m.name.toLowerCase().includes(search) || m.phone.includes(search))
+        .forEach(m => {
+          const isOwn = m.phone === currentUser.phone;
+          html += `<div class="member-card">
+            <h4>${m.name} <span style="color:#666">(${m.title})</span></h4>
+            <p>📱 ${m.phone} | 💰 ${m.totalContrib||0} TZS | 🗓️ ${new Date(m.joined).toLocaleDateString()}</p>
+            ${isOwn ? '<button class="btn btn-danger" onclick="deleteOwn()">Futa Yangu</button>' : ''}
+          </div>`;
+        });
+        document.getElementById('user-members').innerHTML = html;
+      });
+    }
+
+    function loadAdminMembers() {
+      const search = document.getElementById('admin-search').value.toLowerCase();
+      db.ref('members').once('value').then(snap => {
+        let html = '';
+        const members = snap.val() ? Object.values(snap.val()) : [];
+        members.filter(m => m.name.toLowerCase().includes(search) || m.phone.includes(search))
+        .forEach(m => {
+          html += `<div class="member-card" style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <h4>${m.name} (${m.title})</h4>
+              <p>📱 ${m.phone} | 💰 ${m.totalContrib||0} TZS</p>
+            </div>
+            <button class="btn btn-danger" onclick="deleteMember('${m.phone}')">Futa</button>
+          </div>`;
+        });
+        document.getElementById('admin-members').innerHTML = html;
+      });
+    }
+
+    // ACTIONS
+    function deleteOwn() {
+      if(confirm('Futa akaunti yako?')) {
+        db.ref('members/'+currentUser.phone).remove().then(userLogout);
+      }
+    }
+
+    function deleteMember(phone) {
+      if(confirm('Futa '+phone+'?')) {
+        db.ref('members/'+phone).remove().then(() => {
+          loadAdminMembers();
+          loadAdminStats();
+        });
+      }
+    }
+
+    function changeAdminPin() {
+      const pin = document.getElementById('new-admin-pin').value;
+      if(pin.length === 4) {
+        db.ref('config/adminPin').set(pin).then(() => alert('PIN imebadilika!'));
+      } else {
+        alert('PIN 4 namba!');
+      }
+    }
+
+    function clearAllChat() {
+      if(confirm('Futa chat zote?')) db.ref('chat').remove();
+    }
+
+    // NAVIGATION
+    function showAdminLogin() {
+      document.getElementById('user-auth').classList.add('hidden');
+      document.getElementById('admin-auth').classList.remove('hidden');
+    }
+
+    function showUserLogin() {
+      document.getElementById('admin-auth').classList.add('hidden');
+      document.getElementById('user-auth').classList.remove('hidden');
+    }
+
+    function userLogout() {
+      currentUser = null;
+      document.getElementById('user-dash').classList.add('hidden');
+      document.getElementById('user-auth').classList.remove('hidden');
+    }
+
+    function adminLogout() {
+      isAdmin = false;
+      document.getElementById('admin-dash').classList.add('hidden');
+      document.getElementById('admin-auth').classList.remove('hidden');
+    }
+
+    // EVENTS
+    document.getElementById('chat-input').addEventListener('keypress', e => {
+      if(e.key === 'Enter') sendChat();
+    });
+  </script>
+</body>
+</html>
